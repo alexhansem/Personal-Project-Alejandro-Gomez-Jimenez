@@ -70,7 +70,7 @@ export const processes: ProcessEntry[] = allProcesses
 
 export const featuredProjects: Project[] = (() => {
   const featured = projects.filter((p) => p.featured);
-  return (featured.length ? featured : projects).slice(0, 4);
+  return (featured.length ? featured : projects).slice(0, 6);
 })();
 
 /** Categorías con al menos un proyecto visible, con su número de proyectos. */
