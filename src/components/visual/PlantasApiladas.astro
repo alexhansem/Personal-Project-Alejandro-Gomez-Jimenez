@@ -125,8 +125,8 @@ const zona = z ? `left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.hei
   .pa-base {
     position: absolute;
     inset: -14px;
-    border: 1px solid #c9d6e233;
-    background: #12263acc;
+    border: 1px solid color-mix(in srgb, var(--v-ln) 22%, transparent);
+    background: color-mix(in srgb, var(--v-paper) 88%, transparent);
   }
   .pa-lay {
     position: absolute;
@@ -142,7 +142,7 @@ const zona = z ? `left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.hei
   }
   .pa-zona {
     position: absolute;
-    background: #ff6b3d26;
+    background: color-mix(in srgb, var(--v-ac) 16%, transparent);
     outline: 1.5px solid var(--v-ac);
     transform-style: preserve-3d;
   }
@@ -155,7 +155,7 @@ const zona = z ? `left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.hei
     fill: var(--v-ac);
   }
   .pa-top :global(.n) {
-    fill: #ff8a63;
+    fill: var(--v-ac);
   }
   .pa-zona :global(.pa-cañas) {
     position: absolute;

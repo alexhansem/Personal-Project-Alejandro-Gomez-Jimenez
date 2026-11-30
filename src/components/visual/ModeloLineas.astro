@@ -83,11 +83,11 @@ const { datos: d, compacto = false } = Astro.props;
     el.appendChild(r.domElement);
     const sc = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(28, w / h, 0.1, 1000);
-    sc.add(new THREE.HemisphereLight(0xffffff, 0x222222, 1.1));
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x9a9486, 1.1));
     const g = await new GLTFLoader().loadAsync(el.dataset.glb!);
     const m = g.scene;
-    const relleno = new THREE.MeshStandardMaterial({ color: 0x1a3048, roughness: 0.9 });
-    const linea = new THREE.LineBasicMaterial({ color: col('--v-ln', '#c9d6e2'), transparent: true, opacity: 0.8 });
+    const relleno = new THREE.MeshBasicMaterial({ color: col('--v-paper', '#fbfaf6'), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const linea = new THREE.LineBasicMaterial({ color: col('--v-ln', '#3d3c38'), transparent: true, opacity: 0.85 });
     const ang = Number(el.dataset.angulo);
     m.traverse((o) => {
       const mesh = o as import('three').Mesh;
