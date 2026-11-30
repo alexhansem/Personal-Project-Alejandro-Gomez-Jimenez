@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PlantasApiladas from '../components/visual/PlantasApiladas.astro';
-import SeccionViva from '../components/visual/SeccionViva.astro';
+import HistoriaScroll from '../components/story/HistoriaScroll.astro';
 import ModeloLineas from '../components/visual/ModeloLineas.astro';
 import CompareSlider from '../components/CompareSlider.astro';
 import { profile } from '../config/profile';
@@ -9,11 +8,9 @@ import { projects } from '../lib/content';
 import { fichaDe } from '../visual/fichas';
 import { url } from '../lib/url';
 
-const ofi = fichaDe('bloque-oficinas')!;
 const reh = fichaDe('rehabilitacion-toledo')!;
 const p = (slug: string) => projects.find((x) => x.slug === slug);
 const href = (slug: string) => url(`/proyectos/${slug}/`);
-const timed = projects.filter((x) => x.speed);
 const linkedin = profile.links.find((l) => /linkedin/i.test(l.href));
 
 // Antes/después de Daniel: plano de clase → plano rehecho en AutoCAD.
@@ -34,49 +31,17 @@ const servicios = [
 ---
 
 <BaseLayout>
-  <!-- Portada -->
-  <section class="hero">
-    <div class="hero__txt">
-      <p class="v-k">Técnico en Proyectos de Edificación · Toledo</p>
-      <h1 class="hero__h">
-        Planos y modelos 3D de edificios, <em>hechos con IA y revisados por mí.</em>
-      </h1>
-      <p class="hero__sub">{profile.plainIntro}</p>
-      <div class="hero__ctas">
-        <a class="btn btn--solid" href="#contacto">Cuéntame tu encargo</a>
-        <a class="hero__ln" href="#proyectos">Ver proyectos</a>
-      </div>
-      {
-        timed.length > 0 && (
-          <div class="hero__times">
-            {timed.map((x) => (
-              <a href={href(x.slug)}>
-                <b>{x.speed!.value}</b>
-                <span>{x.slug === 'moriyama-house' ? 'Casa Moriyama' : x.slug === 'rehabilitacion-toledo' ? 'Rehabilitación de 1969' : x.title}</span>
-              </a>
-            ))}
-            <p class="v-note">Tiempo total de cada proyecto, indicado por el autor</p>
-          </div>
-        )
-      }
-    </div>
-    <div class="hero__viz">
-      {ofi.apiladas && <PlantasApiladas datos={ofi.apiladas} />}
-      <p class="hero__cap">Oficinas PB + 2: tres plantas, una retícula, un patio.</p>
+  <!-- Entrada -->
+  <section class="intro">
+    <p class="v-k">Técnico en Proyectos de Edificación · Toledo</p>
+    <h1 class="intro__h">Planos y modelos 3D de edificios, <em>hechos con IA y revisados por mí.</em></h1>
+    <div class="intro__pie">
+      <a class="btn btn--solid" href="#contacto">Cuéntame tu encargo</a>
+      <span class="intro__baja" aria-hidden="true">Baja y te lo enseño ↓</span>
     </div>
   </section>
 
-  <!-- Montaje por orden de obra -->
-  {
-    ofi.seccion && (
-      <section class="block montaje" aria-labelledby="montaje-h">
-        <p class="v-k">El mismo edificio, por dentro</p>
-        <h2 id="montaje-h">Así se sostiene y se cierra.</h2>
-        <p class="block__lead">Sección por el patio, a escala real. Baja y el edificio se monta en orden de obra.</p>
-        <SeccionViva datos={ofi.seccion} montaje />
-      </section>
-    )
-  }
+  <HistoriaScroll />
 
   <!-- Proyectos -->
   <section class="block" id="proyectos">
@@ -192,6 +157,37 @@ const servicios = [
 </BaseLayout>
 
 <style>
+  .intro {
+    min-height: calc(100svh - 64px);
+    display: grid;
+    align-content: center;
+    gap: 22px;
+  }
+  .intro__h {
+    font-size: clamp(48px, 7.4vw, 116px);
+    line-height: 0.95;
+    max-width: 15ch;
+  }
+  .intro__h em {
+    font-style: normal;
+    color: var(--v-ac);
+  }
+  .intro__pie {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .intro__baja {
+    color: var(--v-mu);
+    animation: baja 2s ease-in-out infinite;
+  }
+  @keyframes baja {
+    50% {
+      transform: translateY(6px);
+    }
+  }
   section {
     padding: clamp(56px, 8vw, 96px) var(--v-gutter);
   }
