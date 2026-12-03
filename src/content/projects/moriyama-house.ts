@@ -14,6 +14,7 @@ const project: Project = {
   status: 'en desarrollo',
   location: 'Obra de referencia: Ota-ku, Tokio (Ryue Nishizawa / SANAA, 2002–2005)',
   categories: ['bim', 'delineacion', 'documentacion', 'ia', 'cad-automatizacion'],
+  typology: 'Vivienda · réplica de obra construida',
 
   summary:
     'Reconstrucción documental de la Casa Moriyama de Ryue Nishizawa (SANAA) sin planos acotados de partida: cotas sacadas de imágenes y fuentes publicadas, planos CAD a 1:100 y modelo completo en Revit 2026 construido por Claude a través de un add-in propio.',

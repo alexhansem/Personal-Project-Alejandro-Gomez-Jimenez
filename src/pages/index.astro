@@ -1,451 +1,448 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import PlantasApiladas from '../components/visual/PlantasApiladas.astro';
-import SeccionViva from '../components/visual/SeccionViva.astro';
-import ModeloLineas from '../components/visual/ModeloLineas.astro';
-import CompareSlider from '../components/CompareSlider.astro';
+import Layout from '../layouts/Layout.astro';
 import { profile } from '../config/profile';
+import { site } from '../config/site';
 import { projects } from '../lib/content';
-import { fichaDe } from '../visual/fichas';
 import { url } from '../lib/url';
 
-const ofi = fichaDe('bloque-oficinas')!;
-const reh = fichaDe('rehabilitacion-toledo')!;
-const p = (slug: string) => projects.find((x) => x.slug === slug);
-const href = (slug: string) => url(`/proyectos/${slug}/`);
-const timed = projects.filter((x) => x.speed);
-const linkedin = profile.links.find((l) => /linkedin/i.test(l.href));
-
-// Antes/después de Daniel: plano de clase → plano rehecho en AutoCAD.
-const daniel = {
-  src: '/proyectos/vivienda-daniel/planos/02-planta-baja.png',
-  alt: 'Planta baja rehecha en AutoCAD, en lámina A3',
-  label: 'Después · A3',
-  ratio: 1.414,
-  compareWith: { src: '/proyectos/vivienda-daniel/original/planta-baja.png', alt: 'Planta baja original de clase', label: 'Antes · clase' },
-};
-
-const servicios = [
-  { t: 'Planos a escala desde fotos', prueba: 'Casa Moriyama', slug: 'moriyama-house' },
-  { t: 'Modelo 3D + IFC de un edificio existente', prueba: 'Rehabilitación de 1969', slug: 'rehabilitacion-toledo' },
-  { t: 'Tus planos rehechos en AutoCAD y BIM', prueba: 'Vivienda Daniel · Casa piloto', slug: 'vivienda-daniel' },
-  { t: 'Presupuesto navegable por partidas', prueba: '202 partidas', slug: 'rehabilitacion-toledo' },
-].filter((s) => p(s.slug));
+const n = (i: number) => String(i + 1).padStart(2, '0');
+const fast = projects.filter((p) => p.speed);
+const isPhoto = (kind?: string) => kind === 'modelo' || kind === 'foto';
+const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
 ---
 
-<BaseLayout>
+<Layout>
   <!-- Portada -->
-  <section class="hero">
-    <div class="hero__txt">
-      <p class="v-k">Técnico en Proyectos de Edificación · Toledo</p>
-      <h1 class="hero__h">
-        Planos y modelos 3D de edificios, <em>hechos con IA y revisados por mí.</em>
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1 class="serif">
+        {site.hero.line.map((l) => <span>{l}</span>)}
+        <span class="accent">{site.hero.accent}</span>
       </h1>
-      <p class="hero__sub">{profile.plainIntro}</p>
-      <div class="hero__ctas">
-        <a class="btn btn--solid" href="#contacto">Cuéntame tu encargo</a>
-        <a class="hero__ln" href="#proyectos">Ver proyectos</a>
-      </div>
+      <p class="lead serif">{site.lead}</p>
+      <p class="meta small muted">
+        {profile.headline.split('·')[0].trim()} · {profile.software.join(' · ')}
+      </p>
+    </div>
+    <a class="hero-img" href={url(`/proyectos/${site.heroImage.slug}/`)}>
+      <img class="bw" src={url(site.heroImage.src)} alt={site.heroImage.alt} width="2400" height="1500" fetchpriority="high" />
+      <span class="cap small muted"><span>{site.heroImage.caption}</span><span>Ver proyecto →</span></span>
+    </a>
+  </section>
+
+  <!-- Índice de obra -->
+  <section id="obra" class="wrap block">
+    <p class="mark"><b>/ 01 /</b> Obra seleccionada</p>
+    <ol class="index">
       {
-        timed.length > 0 && (
-          <div class="hero__times">
-            {timed.map((x) => (
-              <a href={href(x.slug)}>
-                <b>{x.speed!.value}</b>
-                <span>{x.slug === 'moriyama-house' ? 'Casa Moriyama' : x.slug === 'rehabilitacion-toledo' ? 'Rehabilitación de 1969' : x.title}</span>
+        projects.map((p, i) => {
+          const c = coverOf(p);
+          return (
+            <li>
+              <a class="row" href={url(`/proyectos/${p.slug}/`)}>
+                <span class="num small muted">{n(i)}</span>
+                <span class="t serif">{p.title}</span>
+                <span class="d small muted">{p.typology}</span>
+                <span class="d small muted">{p.delivered?.[0] && `${p.delivered[0].value} ${p.delivered[0].label}`}</span>
+                <span class="h serif">{p.speed?.value}</span>
+                {c?.src && (
+                  <img
+                    class:list={['pv', isPhoto(c.kind) ? 'bw' : 'drawing-pv']}
+                    src={url(c.src)}
+                    alt=""
+                    loading="lazy"
+                    aria-hidden="true"
+                  />
+                )}
               </a>
-            ))}
-            <p class="v-note">Tiempo total de cada proyecto, indicado por el autor</p>
-          </div>
-        )
+            </li>
+          );
+        })
       }
-    </div>
-    <div class="hero__viz">
-      {ofi.apiladas && <PlantasApiladas datos={ofi.apiladas} />}
-      <p class="hero__cap">Oficinas PB + 2: tres plantas, una retícula, un patio.</p>
-    </div>
+    </ol>
   </section>
 
-  <!-- Montaje por orden de obra -->
-  {
-    ofi.seccion && (
-      <section class="block montaje" aria-labelledby="montaje-h">
-        <p class="v-k">El mismo edificio, por dentro</p>
-        <h2 id="montaje-h">Así se sostiene y se cierra.</h2>
-        <p class="block__lead">Sección por el patio, a escala real. Baja y el edificio se monta en orden de obra.</p>
-        <SeccionViva datos={ofi.seccion} montaje />
-      </section>
-    )
-  }
+  <!-- El dibujo -->
+  <section class="wrap block plate">
+    <div class="plate-text">
+      <p class="mark"><b>/ 02 /</b> El dibujo</p>
+      <p class="quote serif">Cada línea, <span class="accent">pensada</span> para construirse.</p>
+      <p class="muted plate-note">
+        Planos limpios, a escala y coherentes entre sí. Así se ve una sección dibujada para que en obra se entienda a la
+        primera.
+      </p>
+    </div>
+    <a class="plate-img reveal" href={url(`/proyectos/${site.plate.slug}/`)}>
+      <img class="drawing" src={url(site.plate.src)} alt={site.plate.alt} loading="lazy" />
+      <span class="cap small muted"><span>{site.plate.caption}</span><span>{site.plate.scale}</span></span>
+    </a>
+  </section>
 
-  <!-- Proyectos -->
-  <section class="block" id="proyectos">
-    <p class="v-k">Proyectos</p>
-    <h2>Lo que he entregado.</h2>
-    <div class="pg">
-      {
-        p('moriyama-house') && (
-          <a class="pr big" href={href('moriyama-house')}>
-            <div class="im">
-              <img src={url('/proyectos/moriyama-house/renders/r2-calle-este.jpg')} alt="Imagen realista de la Casa Moriyama desde la calle este" loading="lazy" />
-            </div>
-            <h3>Casa Moriyama</h3>
-            <p>
-              <span class="tm">{p('moriyama-house')!.speed?.value}</span>Desde fotos y documentos publicados, sin medir el edificio: 13 planos A3, 3 láminas A1, modelo BIM y 6 imágenes realistas.
-            </p>
-          </a>
-        )
-      }
-      <div class="side">
+  <!-- Método -->
+  <section id="metodo" class="wrap block method">
+    <p class="mark"><b>/ 03 /</b> Método</p>
+    <div class="method-grid">
+      <p class="quote serif">
+        Yo decido y reviso. <span class="accent">La IA dibuja</span> en AutoCAD y Revit.
+      </p>
+      <ol class="steps">
         {
-          p('rehabilitacion-toledo') && reh.modelo && (
-            <div class="pr">
-              <div class="im im--3d">
-                <ModeloLineas datos={reh.modelo} compacto />
-              </div>
-              <h3><a href={href('rehabilitacion-toledo')}>Rehabilitación de viviendas, 1969</a></h3>
-              <p>
-                <span class="tm">{p('rehabilitacion-toledo')!.speed?.value}</span>Modelo 3D con IFC descargable, 10 láminas, presupuesto de 202 partidas y dosier.
-              </p>
-            </div>
-          )
+          profile.approach.map((a, i) => (
+            <li class="reveal">
+              <span class="small muted">{n(i)}</span>
+              <span>{a}</span>
+            </li>
+          ))
         }
-        {
-          p('bloque-oficinas') && (
-            <a class="pr" href={href('bloque-oficinas')}>
-              <div class="im">
-                <img src={url('/proyectos/bloque-oficinas/portada/planta-baja-patio.png')} alt="Planta baja de las oficinas con el patio de bambú" loading="lazy" class="inv" />
-              </div>
-              <h3>Oficinas con patio de bambú</h3>
-              <p>10 láminas: distribución, cotas y superficies, cubiertas, alzados y detalle de cerramientos.</p>
+      </ol>
+    </div>
+    {
+      fast.length > 0 && (
+        <div class="times">
+          {fast.map((p) => (
+            <a class="time reveal" href={url(`/proyectos/${p.slug}/`)}>
+              <span class="tv serif">{p.speed!.value}</span>
+              <span class="tl">
+                <b>{p.title}</b>
+                <span class="muted">{p.speed!.label}</span>
+              </span>
             </a>
-          )
-        }
+          ))}
+        </div>
+      )
+    }
+  </section>
+
+  <!-- Sobre mí -->
+  <section id="sobre-mi" class="wrap block about">
+    <p class="mark"><b>/ 04 /</b> Sobre mí</p>
+    <div class="about-grid">
+      <div>
+        <h2 class="serif about-name">{profile.name}</h2>
+        <p class="muted small">{profile.headline}</p>
+      </div>
+      <div>
+        <p class="about-intro">{profile.intro}</p>
+        <div class="cv">
+          {
+            profile.experience && profile.experience.length > 0 && (
+              <div>
+                <h3 class="small muted cv-h">Experiencia</h3>
+                <ul>
+                  {profile.experience.map((e) => (
+                    <li>
+                      <b>{e.role}</b>
+                      <span class="muted">{e.org}</span>
+                      {e.period && <span class="small muted">{e.period}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+          <div>
+            <h3 class="small muted cv-h">Formación</h3>
+            <ul>
+              {
+                profile.education.map((e) => (
+                  <li>
+                    <b>{e.title}</b>
+                    {e.center && <span class="muted">{e.center}</span>}
+                    {e.period && <span class="small muted">{e.period}</span>}
+                  </li>
+                ))
+              }
+            </ul>
+            {
+              profile.certifications && profile.certifications.length > 0 && (
+                <>
+                  <h3 class="small muted cv-h">Certificaciones</h3>
+                  <ul>
+                    {profile.certifications.map((c) => (
+                      <li>
+                        <b>{c}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )
+            }
+          </div>
+        </div>
       </div>
     </div>
-    <div class="row2">
-      {
-        p('vivienda-daniel') && (
-          <div class="pr">
-            <CompareSlider item={daniel} />
-            <h3><a href={href('vivienda-daniel')}>Vivienda Daniel</a></h3>
-            <p>Los planos de clase, mejorados en AutoCAD, y a partir de ellos el modelo BIM. Desliza para comparar.</p>
-          </div>
-        )
-      }
-      {
-        p('casa-piloto') && (
-          <a class="pr" href={href('casa-piloto')}>
-            <div class="im">
-              <img class="inv" src={url('/proyectos/casa-piloto/portada/seccion-escalera.png')} alt="Sección de la casa piloto por la escalera vista" loading="lazy" />
-            </div>
-            <h3>Casa piloto con escalera vista</h3>
-            <p>11 planos A3 de una casa entre medianeras: secciones, 6 detalles constructivos, carpintería y patios.</p>
-          </a>
-        )
-      }
-    </div>
   </section>
-
-  <!-- Servicios -->
-  <section class="block" id="servicios">
-    <p class="v-k">Qué hago por ti</p>
-    <h2>Lo que puedo hacer por ti, con su prueba.</h2>
-    <div class="svc">
-      {
-        servicios.map((s) => (
-          <a href={href(s.slug)}>
-            <span class="t">{s.t}</span>
-            <span class="pz">{s.prueba}</span>
-            <span class="go">Ver →</span>
-          </a>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- Cómo trabajo -->
-  <section class="block" id="como">
-    <p class="v-k">Cómo trabajo</p>
-    <h2>Yo decido. La IA dibuja. Yo reviso.</h2>
-    <ol class="how">
-      <li><span class="who a">Yo</span><p>Programa, criterios y medidas</p></li>
-      <li><span class="who">IA</span><p>Dibuja y modela con scripts en AutoCAD y Revit</p></li>
-      <li><span class="who a">Yo</span><p>Reviso cotas, lámina a lámina</p></li>
-      <li><span class="who">Entrega</span><p>PDF · DWG · IFC</p></li>
-    </ol>
-    <p class="v-note how__pro">¿Quieres el detalle técnico? <a href={url('/profesionales/')}>Para profesionales →</a></p>
-  </section>
-
-  <!-- Contacto -->
-  <section class="contact" id="contacto">
-    <div>
-      <p class="v-k">Contacto</p>
-      <h2>Cuéntame tu encargo.</h2>
-    </div>
-    <div class="contact__l">
-      <a class="contact__big" href={`mailto:${profile.email}`}>{profile.email}</a>
-      {linkedin && <a class="contact__big" href={linkedin.href} rel="me">LinkedIn · alexhansem</a>}
-      <span class="v-k">{(profile.location ?? 'Toledo').split(',')[0]} · AutoCAD · Revit · CYPE</span>
-    </div>
-  </section>
-</BaseLayout>
+</Layout>
 
 <style>
-  section {
-    padding: clamp(56px, 8vw, 96px) var(--v-gutter);
-  }
-  h2 {
-    font-size: clamp(38px, 4.6vw, 56px);
-    margin: 10px 0 36px;
-  }
   .hero {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 24px;
-    align-items: center;
-    padding-top: 28px;
-    padding-bottom: 24px;
+    grid-template-columns: 5fr 7fr;
+    gap: 56px;
+    align-items: end;
+    padding-top: 48px;
+    padding-bottom: 40px;
   }
-  .hero__h {
-    font-size: clamp(44px, 5.6vw, 76px);
-    line-height: 0.98;
-    margin-top: 18px;
+  h1 {
+    font-weight: 300;
+    font-size: clamp(64px, 8.4vw, 128px);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
   }
-  .hero__h em {
-    font-style: normal;
-    color: var(--v-ac);
-  }
-  .hero__sub {
-    font-size: 20px;
-    color: #dcd6cb;
-    max-width: 40ch;
-    margin: 22px 0 28px;
-  }
-  .hero__ctas {
-    display: flex;
-    align-items: center;
-    gap: 22px;
-    flex-wrap: wrap;
-  }
-  .hero__ln {
-    border-bottom: 1px solid currentColor;
-    text-decoration: none;
-  }
-  .hero__times {
-    display: flex;
-    gap: 34px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-top: 40px;
-    border-top: 1px solid var(--v-rule);
-    padding-top: 18px;
-  }
-  .hero__times a {
-    display: grid;
-    text-decoration: none;
-  }
-  .hero__times b {
-    font: 400 40px/1 var(--v-serif);
-  }
-  .hero__times span {
-    font-size: 14px;
-    color: var(--v-mu);
-  }
-  .hero__times .v-note {
-    max-width: 18ch;
-    font-size: 14px;
-  }
-  .hero__viz {
-    position: relative;
-  }
-  .hero__cap {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    font: italic 400 24px var(--v-serif);
-    text-align: right;
-  }
-  .block__lead {
-    color: var(--v-mu);
-    max-width: 52ch;
-    margin: -20px 0 12px;
-    font-size: 18px;
-  }
-  .montaje {
-    padding-bottom: 0;
-  }
-  .pg {
-    display: grid;
-    grid-template-columns: 7fr 5fr;
-    gap: 48px 40px;
-  }
-  .pr {
+  h1 span {
     display: block;
-    border-top: 1px solid var(--v-rule);
-    padding-top: 18px;
-    text-decoration: none;
   }
-  .pr .im {
-    position: relative;
-    overflow: hidden;
-    background: #0a1724;
+  .lead {
+    font-weight: 300;
+    font-size: clamp(22px, 2.1vw, 30px);
+    line-height: 1.25;
+    margin-top: 36px;
+    max-width: 22ch;
   }
-  .pr .im img {
+  .meta {
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    max-width: 420px;
+  }
+  .hero-img img {
     width: 100%;
-    height: 100%;
+    height: min(72vh, 680px);
     object-fit: cover;
-    transition: transform 0.6s var(--ease);
   }
-  a.pr:hover .im img {
-    transform: scale(1.03);
+  .cap {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 10px;
   }
-  .pr h3 {
-    font: 400 34px/1.05 var(--v-serif);
-    margin: 16px 0 8px;
+  .block {
+    margin-top: 130px;
   }
-  .pr h3 a {
-    text-decoration: none;
+
+  /* Índice */
+  .index {
+    border-bottom: 1px solid var(--ink);
   }
-  .pr p {
-    color: var(--v-mu);
-    font-size: 15.5px;
-    max-width: 46ch;
-  }
-  .tm {
-    display: inline-block;
-    border: 1px solid var(--v-mu);
-    color: var(--v-tx);
-    font-size: 13px;
-    font-weight: 600;
-    padding: 2px 8px;
-    margin-right: 10px;
-  }
-  .big .im {
-    height: 560px;
-  }
-  .side {
+  .row {
+    position: relative;
     display: grid;
-    gap: 40px;
+    grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 90px;
+    gap: 16px;
+    align-items: baseline;
+    border-top: 1px solid var(--ink);
+    padding: 24px 0;
   }
-  .side .im {
-    height: 240px;
+  .t {
+    font-size: clamp(28px, 3vw, 44px);
+    line-height: 1.05;
+    transition:
+      color 0.25s,
+      transform 0.35s ease;
   }
-  .im--3d {
-    background: transparent !important;
+  .h {
+    text-align: right;
+    font-size: 30px;
+    font-weight: 300;
   }
-  .inv {
-    filter: invert(1) grayscale(1) brightness(1.1);
-    mix-blend-mode: screen;
-    opacity: 0.85;
-    object-fit: contain !important;
+  .row:hover .t {
+    color: var(--accent);
+    font-style: italic;
+    transform: translateX(10px);
   }
-  .pr .im:has(.inv) {
-    background: var(--v-bg-2);
+  .pv {
+    position: absolute;
+    right: 120px;
+    top: 50%;
+    width: 300px;
+    height: 200px;
+    object-fit: cover;
+    background: var(--paper);
+    outline: 1px solid var(--ink);
+    opacity: 0;
+    transform: translateY(-50%) scale(0.96);
+    transition:
+      opacity 0.3s,
+      transform 0.4s ease;
+    pointer-events: none;
+    z-index: 2;
   }
-  .row2 {
+  .drawing-pv {
+    object-fit: contain;
+    padding: 8px;
+    background: #fff;
+  }
+  .row:hover .pv {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+
+  /* El dibujo */
+  .plate {
+    display: grid;
+    grid-template-columns: 3fr 9fr;
+    gap: 56px;
+  }
+  .plate-text {
+    align-self: start;
+    position: sticky;
+    top: 40px;
+  }
+  .quote {
+    font-weight: 300;
+    font-size: clamp(34px, 3.6vw, 52px);
+    line-height: 1.05;
+  }
+  .plate-note {
+    margin-top: 22px;
+    font-size: 13.5px;
+    max-width: 30ch;
+  }
+  .plate-img img {
+    width: 100%;
+  }
+
+  /* Método */
+  .method-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+  .method .quote {
+    font-size: clamp(38px, 4.4vw, 66px);
+    max-width: 13ch;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 12px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+    font-size: 16px;
+  }
+  .times {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 0 56px;
+    margin-top: 80px;
+  }
+  .time {
+    display: flex;
+    align-items: baseline;
+    gap: 22px;
+    border-top: 1px solid var(--ink);
+    padding-top: 18px;
+  }
+  .tv {
+    font-size: clamp(64px, 7vw, 104px);
+    font-weight: 300;
+    line-height: 0.9;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .tl {
+    display: grid;
+    gap: 4px;
+    font-size: 13.5px;
+  }
+  .tl b {
+    font-weight: 500;
+  }
+  .time:hover b {
+    color: var(--accent);
+  }
+
+  /* Sobre mí */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 56px;
+  }
+  .about-name {
+    font-weight: 300;
+    font-size: clamp(40px, 4.4vw, 64px);
+    line-height: 1;
+    margin-bottom: 14px;
+  }
+  .about-intro {
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.4;
+  }
+  .cv {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 40px;
     margin-top: 48px;
   }
-  .row2 .im {
-    height: 300px;
-  }
-  .svc a {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr auto;
-    gap: 24px;
-    align-items: baseline;
-    padding: 22px 0;
-    border-top: 1px solid var(--v-rule);
-    text-decoration: none;
-  }
-  .svc a:last-child {
-    border-bottom: 1px solid var(--v-rule);
-  }
-  .svc .t {
-    font: 400 32px/1.1 var(--v-serif);
-  }
-  .svc .pz {
-    color: var(--v-mu);
-  }
-  .svc .go {
-    color: var(--v-mu);
-  }
-  .svc a:hover .go {
-    color: var(--v-ac);
-  }
-  .svc a:hover .t {
-    color: var(--v-ac);
-  }
-  .how {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    border-top: 1px solid var(--v-rule);
-  }
-  .how li {
-    padding: 22px 22px 0 0;
-  }
-  .who {
-    font-size: 12.5px;
-    letter-spacing: 0.14em;
+  .cv-h {
     text-transform: uppercase;
-    font-weight: 600;
+    letter-spacing: 0.14em;
+    font-weight: 400;
+    margin: 0 0 8px;
   }
-  .who.a {
-    color: var(--v-ac);
+  .cv-h:not(:first-child) {
+    margin-top: 32px;
   }
-  .how p {
-    font: 400 26px/1.15 var(--v-serif);
-    margin-top: 10px;
-  }
-  .how__pro {
-    margin-top: 28px;
-  }
-  .contact {
-    background: var(--v-bg-2);
+  .cv li {
     display: grid;
-    grid-template-columns: 1.3fr 1fr;
-    gap: 40px;
-    align-items: end;
+    gap: 2px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
   }
-  .contact h2 {
-    margin-bottom: 0;
+  .cv b {
+    font-weight: 500;
   }
-  .contact__l {
-    display: grid;
-    gap: 14px;
-  }
-  .contact__big {
-    font-size: 19px;
-    overflow-wrap: anywhere;
-  }
+
   @media (max-width: 900px) {
     .hero,
-    .pg,
-    .row2,
-    .contact {
+    .plate,
+    .method-grid,
+    .about-grid,
+    .cv {
       grid-template-columns: 1fr;
+      gap: 28px;
     }
-    .hero__cap {
+    .hero-img {
+      order: -1;
+    }
+    .hero-img img {
+      height: 46vh;
+    }
+    .plate-text {
       position: static;
-      text-align: left;
-      font-size: 20px;
     }
-    .big .im {
-      height: 300px;
+    .block {
+      margin-top: 90px;
     }
-    .svc a {
+    .row {
+      grid-template-columns: 34px 1fr auto;
+      padding: 18px 0;
+    }
+    .row .d,
+    .pv {
+      display: none;
+    }
+    .h {
+      font-size: 22px;
+    }
+  }
+  @media (max-width: 760px) {
+    .hero {
+      padding-top: 12px;
+    }
+    .hero-img img {
+      height: 320px;
+    }
+    .lead {
+      margin-top: 22px;
+    }
+    .times {
       grid-template-columns: 1fr;
-      gap: 4px;
-    }
-    .svc .t {
-      font-size: 26px;
-    }
-    .how {
-      grid-template-columns: 1fr 1fr;
+      gap: 28px;
     }
   }
 </style>

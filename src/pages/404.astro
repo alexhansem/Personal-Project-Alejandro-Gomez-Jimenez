@@ -1,21 +1,25 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import Layout from '../layouts/Layout.astro';
 import { url } from '../lib/url';
 ---
 
-<BaseLayout title="Página no encontrada" noindex>
-  <div class="container page-head nf">
-    <p class="label">Error 404</p>
-    <h1>Esta hoja no existe</h1>
-    <p class="lead">La dirección no corresponde a ninguna página. Puede que el proyecto se haya retirado o renombrado.</p>
-    <p><a class="btn btn--solid" href={url('/proyectos/')}>Ir a proyectos</a></p>
-  </div>
-</BaseLayout>
+<Layout title="Página no encontrada" noindex>
+  <section class="wrap nf">
+    <p class="mark"><b>/ 404 /</b> Error</p>
+    <h1 class="serif">Esta lámina <span class="accent">no existe.</span></h1>
+    <p><a class="link" href={url('/')}>Volver a la portada</a></p>
+  </section>
+</Layout>
 
 <style>
   .nf {
     min-height: 50vh;
-    align-content: center;
-    justify-items: start;
+    padding-top: 80px;
+  }
+  h1 {
+    font-weight: 300;
+    font-size: clamp(48px, 7vw, 100px);
+    line-height: 0.95;
+    margin-bottom: 32px;
   }
 </style>

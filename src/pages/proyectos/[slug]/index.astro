@@ -1,206 +1,98 @@
 ---
-import type { GetStaticPaths } from 'astro';
-import type { Project } from '../../../content/types';
-import BaseLayout from '../../../layouts/BaseLayout.astro';
-import MediaFigure from '../../../components/MediaFigure.astro';
-import WorkflowTimeline from '../../../components/WorkflowTimeline.astro';
-import ComparisonPanel from '../../../components/ComparisonPanel.astro';
-import DataTable from '../../../components/DataTable.astro';
-import CodeBlock from '../../../components/CodeBlock.astro';
-import ProjectFiles from '../../../components/ProjectFiles.astro';
-import SpeedBadge from '../../../components/SpeedBadge.astro';
-import { getArea } from '../../../content/areas';
-import TimeTag from '../../../components/TimeTag.astro';
-import { getCategory } from '../../../content/categories';
-import { projects, processes, sheetCode } from '../../../lib/content';
-import { evaluateComparison, formatMinutes, formatPct, hasValue, summarizeWorkflow } from '../../../lib/time';
+import Layout from '../../../layouts/Layout.astro';
+import { projects } from '../../../lib/content';
+import type { MediaItem, Project } from '../../../content/types';
 import { url } from '../../../lib/url';
-import { fichaDe } from '../../../visual/fichas';
-import SeccionViva from '../../../components/visual/SeccionViva.astro';
-import Radiografia from '../../../components/visual/Radiografia.astro';
-import PlantasApiladas from '../../../components/visual/PlantasApiladas.astro';
-import Expediente from '../../../components/visual/Expediente.astro';
-import ModeloLineas from '../../../components/visual/ModeloLineas.astro';
 
-export const getStaticPaths = (() =>
-  projects.map((project, index) => ({ params: { slug: project.slug }, props: { project, index } }))) satisfies GetStaticPaths;
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
+}
 
 interface Props {
   project: Project;
-  index: number;
 }
-const { project: p, index } = Astro.props;
-const code = sheetCode('P', index);
-const media = p.media ?? [];
-const hero = p.cover ?? media[0];
-const group = p.slug;
+const { project: p } = Astro.props;
 
-const wf = p.workflow?.length ? summarizeWorkflow(p.workflow) : undefined;
-// Una comparativa sin los dos totales no aporta nada a la ficha pública.
-const cmpAll = p.comparison ? evaluateComparison(p.comparison) : undefined;
-const cmp = cmpAll && cmpAll.status !== 'pendiente' ? cmpAll : undefined;
-const showGen = !!wf && hasValue(wf.generation);
-const showRev = !!wf && hasValue(wf.review);
-const figures = p.figures ?? [];
-const relatedProcesses = processes.filter((x) => x.relatedProjects?.includes(p.slug));
+const idx = projects.findIndex((x) => x.slug === p.slug);
+const num = String(idx + 1).padStart(2, '0');
+const prev = projects[(idx - 1 + projects.length) % projects.length];
+const next = projects[(idx + 1) % projects.length];
 
-const prev = index > 0 ? projects[index - 1] : undefined;
-const next = index < projects.length - 1 ? projects[index + 1] : undefined;
+const isPhoto = (m: MediaItem) => m.kind === 'modelo' || m.kind === 'foto';
+const cover = p.cover ?? p.media?.[0];
+const rest = (p.media ?? []).filter((m) => m.src && m.src !== cover?.src);
+const isOriginal = (m: MediaItem) => !!m.src?.includes('/original/');
 
-// Secciones presentes, numeradas en orden.
-const has = {
-  scope: !!p.scope?.stages.length,
-  method: !!p.method?.steps.length,
-  brief: !!(p.context || p.objective || p.problem),
-  workflow: !!p.workflow?.length,
-  comparison: !!cmp,
-  tables: !!p.tables?.length,
-  code: !!p.code?.length,
-  work: !!(p.participation?.length || p.methodology?.length || p.deliverables?.length),
-  results: !!(p.results?.length || p.checks?.length || p.limitations?.length),
-  notes: !!p.notes,
-};
-const sectionDefs = [
-  { key: 'scope', id: 'alcance', title: p.scope?.title ?? 'Alcance' },
-  { key: 'method', id: 'metodo', title: p.method?.title ?? 'Método' },
-  { key: 'brief', id: 'encargo', title: 'Encargo' },
-  { key: 'workflow', id: 'secuencia', title: 'Secuencia de trabajo' },
-  { key: 'comparison', id: 'comparativa', title: 'Comparativa de tiempos' },
-  { key: 'tables', id: 'tablas', title: 'Tablas' },
-  { key: 'code', id: 'codigo', title: 'Código' },
-  { key: 'work', id: 'participacion', title: 'Participación y metodología' },
-  { key: 'results', id: 'resultados', title: 'Resultados y comprobaciones' },
-  { key: 'notes', id: 'observaciones', title: 'Observaciones' },
-] as const;
-const sections = sectionDefs.filter((s) => has[s.key]).map((s, i) => ({ ...s, n: String(i + 1).padStart(2, '0') }));
-const sec = Object.fromEntries(sections.map((s) => [s.key, s])) as Record<string, (typeof sections)[number]>;
+const images = rest.filter((m) => isPhoto(m));
+const drawings = rest.filter((m) => (m.kind === 'plano' || m.kind === 'detalle') && !isOriginal(m));
+const sketches = rest.filter((m) => m.kind === 'esquema' || m.kind === 'captura');
+const originals = rest.filter(isOriginal);
 
-const ficha: { k: string; v: string }[] = [
-  { k: 'Referencia', v: code },
-  ...(p.period ? [{ k: 'Periodo', v: p.period }] : []),
-  ...(p.status ? [{ k: 'Estado', v: p.status }] : []),
-  ...(p.location ? [{ k: 'Ubicación', v: p.location }] : []),
-  { k: p.categories.length > 1 ? 'Categorías' : 'Categoría', v: p.categories.map((c) => getCategory(c).label).join(' · ') },
-  ...(p.tools?.length ? [{ k: 'Herramientas', v: p.tools.join(' · ') }] : []),
+const figures = p.delivered ?? p.figures ?? [];
+const actor = { ia: 'IA', humano: 'Alejandro', software: 'Software' } as const;
+
+let sec = 0;
+const mark = () => String.fromCharCode(65 + sec++);
+const meta = [p.typology, p.period, p.location].filter(Boolean);
+const downloads = [
+  ...(p.model?.ifc ? [{ label: 'Modelo 3D (IFC)', src: p.model.ifc, hint: p.model.size }] : []),
+  ...(p.budget?.downloads ?? []).map((d) => ({ ...d, label: `Presupuesto · ${d.label}` })),
 ];
-
-const skills = p.skills ?? [];
-const delivered = p.delivered ?? [];
-const visual = fichaDe(p.slug);
 ---
 
-<BaseLayout title={p.title} description={p.tagline ?? p.summary} image={hero?.src} noindex={p.demo}>
+<Layout title={p.title} description={p.tagline ?? p.summary} image={cover?.src}>
   <article>
-    <header class="container ph">
-      <nav class="ph__crumbs mono" aria-label="Ruta">
-        <a href={url('/proyectos/')}>Proyectos</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{code}</span>
-      </nav>
-
-      <div class="ph__grid">
-        <div class="ph__title">
-          {p.demo && <span class="stamp stamp--demo">Proyecto de demostración · contenido ficticio</span>}
-          <h1>{p.title}</h1>
-          <p class="lead">{p.tagline ?? p.summary}</p>
-          <div class="ph__actions">
-            <a class="btn btn--solid" href="#archivos">Ver los archivos</a>
-            <a class="btn" href="#profesionales">Detalle técnico</a>
-          </div>
-        </div>
-        {p.speed && (
-          <div class="ph__speed">
-            <SpeedBadge speed={p.speed} size="lg" />
-          </div>
-        )}
+    <header class="wrap head">
+      <p class="mark"><a href={url('/#obra')}><b>/ {num} /</b></a> Obra</p>
+      <h1 class="serif">{p.title}</h1>
+      <div class="head-row">
+        <p class="lead serif">{p.tagline ?? p.summary}</p>
+        <ul class="meta small muted">
+          {meta.map((m) => <li>{m}</li>)}
+        </ul>
       </div>
     </header>
 
     {
-      hero?.src && (
-        <div class="container ph__hero">
-          <MediaFigure item={hero} group={group} loading="eager" />
-        </div>
+      cover?.src && (
+        <figure class:list={['wrap cover', !isPhoto(cover) && 'cover--drawing']}>
+          <button class="zoom" type="button" data-src={url(cover.src)} data-alt={cover.alt} aria-label={`Ampliar: ${cover.alt}`}>
+            <img class={isPhoto(cover) ? 'bw' : 'drawing'} src={url(cover.src)} alt={cover.alt} fetchpriority="high" />
+          </button>
+          {cover.caption && <figcaption class="small muted">{cover.caption}</figcaption>}
+        </figure>
       )
     }
 
     {
-      delivered.length > 0 && (
-        <section class="container dl" aria-labelledby="entregado">
-          <h2 class="label dl__h" id="entregado">
-            {p.speed ? `Lo que se entregó en ${p.speed.value.replace(/^<\s*/, 'menos de ')}` : 'Lo que se entregó'}
-          </h2>
-          <ul class="dl__list">
-            {delivered.map((x) => (
-              <li>
-                <span class="dl__v">{x.value}</span>
-                <span class="dl__l">{x.label}</span>
-              </li>
-            ))}
-          </ul>
+      (p.speed || figures.length > 0) && (
+        <section class="wrap figures">
+          {p.speed && (
+            <div class="fig fig--speed">
+              <span class="fv serif">{p.speed.value}</span>
+              <span class="fl small">{p.speed.label}</span>
+            </div>
+          )}
+          {figures.map((f) => (
+            <div class="fig">
+              <span class="fv serif">{f.value}</span>
+              <span class="fl small muted">{f.label}</span>
+            </div>
+          ))}
         </section>
       )
     }
 
     {
-      visual && (
-        <div class="vis">
-          {visual.expediente && <section class="vis__b"><Expediente datos={visual.expediente} /></section>}
-          {visual.apiladas && <section class="vis__b"><PlantasApiladas datos={visual.apiladas} /></section>}
-          {visual.seccion && (
-            <section class="vis__b" aria-labelledby="seccion-h">
-              <h2 class="vis__h" id="seccion-h">{visual.seccion.titulo}: así se sostiene y se cierra</h2>
-              <SeccionViva datos={visual.seccion} montaje />
-            </section>
-          )}
-          {visual.radiografia && <section class="vis__b"><Radiografia datos={visual.radiografia} /></section>}
-          {visual.modelo && (
-            <section class="vis__b" aria-labelledby="modelo-h">
-              <h2 class="vis__h" id="modelo-h">El edificio en 3D</h2>
-              <ModeloLineas datos={visual.modelo} />
-            </section>
-          )}
-        </div>
-      )
-    }
-
-    <section class="container section--tight" aria-labelledby="archivos-h">
-      <div class="gv__head" id="archivos">
-        <h2 class="gv__title" id="archivos-h">Archivos del proyecto</h2>
-        <p class="muted gv__sub">Los originales, tal como se entregaron. Ábrelos, amplía y descarga.</p>
-      </div>
-      <ProjectFiles project={p} />
-    </section>
-
-    {
-      skills.length > 0 && (
-        <section class="container section--tight" aria-labelledby="demuestra">
-          <div class="gv__head">
-            <h2 class="gv__title" id="demuestra">Qué demuestra este proyecto</h2>
-          </div>
-          <ul class="sk">
-            {skills.map((s) => (
-              <li class="sk__item">
-                <MediaFigure item={s.sample} group={group} crop={1.5} showCaption={false} />
-                <p class="label sk__area">{getArea(s.area).title}</p>
-                <p class="sk__text">{s.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    {
-      !!p.highlights?.length && (
-        <section class="container hl" aria-labelledby="claves">
-          <h2 class="gv__h" id="claves">Lo que lo hace especial</h2>
-          <ol class="hl__list">
+      p.highlights && p.highlights.length > 0 && (
+        <section class="wrap block">
+          <p class="mark"><b>/ {mark()} /</b> Lo que lo hace especial</p>
+          <ol class="hl">
             {p.highlights.map((h, i) => (
-              <li>
-                <span class="hl__n mono">{String(i + 1).padStart(2, '0')}</span>
-                <h3 class="hl__title">{h.title}</h3>
-                <p class="hl__text">{h.text}</p>
+              <li class="reveal">
+                <span class="hn serif accent">{String(i + 1).padStart(2, '0')}</span>
+                <h2 class="serif">{h.title}</h2>
+                <p class="muted">{h.text}</p>
               </li>
             ))}
           </ol>
@@ -208,1082 +100,587 @@ const visual = fichaDe(p.slug);
       )
     }
 
-
-    <section class="pro" aria-labelledby="profesionales-h">
-      <div class="container">
-        <div class="pro__head" id="profesionales">
-          <p class="label pro__kicker">Para profesionales</p>
-          <h2 class="pro__title" id="profesionales-h">Cómo se hizo, con detalle técnico</h2>
-          <p class="pro__intro">{p.summary}</p>
-        </div>
-
-        <dl class="ph__ficha">
-          {
-            ficha.map((f) => (
-              <div>
-                <dt class="label">{f.k}</dt>
-                <dd>{f.v}</dd>
-              </div>
-            ))
-          }
-        </dl>
+    {
+      drawings.length > 0 && (
+        <section class="wrap block">
+          <p class="mark"><b>/ {mark()} /</b> Planos</p>
+          <div class="sheets">
+            {drawings.map((m) => (
+              <figure class:list={['sheet reveal', m.kind === 'detalle' && 'sheet--wide']}>
+                <button class="zoom" type="button" data-src={url(m.src!)} data-alt={m.alt} aria-label={`Ampliar: ${m.alt}`}>
+                  <img class="drawing" src={url(m.src!)} alt={m.alt} loading="lazy" />
+                </button>
+                {m.caption && <figcaption class="small muted">{m.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )
+    }
 
     {
-      (wf || cmp || figures.length > 0) && (
-        <div class="pro__kpis">
-          <dl class="kpis">
-            {wf && !figures.length && (
-              <div>
-                <dt class="label">Pasos</dt>
-                <dd class="kpis__v">
-                  {p.workflow!.length}
-                  <span class="kpis__sub mono">
-                    {['ia', 'humano', 'software']
-                      .map((a) => [a, p.workflow!.filter((s) => s.actor === a).length] as const)
-                      .filter(([, n]) => n > 0)
-                      .map(([a, n]) => `${n} ${a === 'ia' ? 'IA' : a === 'humano' ? 'propios' : 'software'}`)
-                      .join(' · ')}
-                  </span>
-                </dd>
-              </div>
+      (images.length > 0 || p.model?.poster) && (
+        <section class="wrap block">
+          <p class="mark"><b>/ {mark()} /</b> Modelo e imágenes</p>
+          <div class="gallery">
+            {p.model?.poster && (
+              <figure class="reveal">
+                <button class="zoom" type="button" data-src={url(p.model.poster)} data-alt={p.model.alt} aria-label={`Ampliar: ${p.model.alt}`}>
+                  <img class="bw" src={url(p.model.poster)} alt={p.model.alt} loading="lazy" />
+                </button>
+                {p.model.caption && <figcaption class="small muted">{p.model.caption}</figcaption>}
+              </figure>
             )}
-            {figures.map((f) => (
-              <div>
-                <dt class="label">{f.label}</dt>
-                <dd class="kpis__v">{f.value}</dd>
-              </div>
+            {images.map((m) => (
+              <figure class="reveal">
+                <button class="zoom" type="button" data-src={url(m.src!)} data-alt={m.alt} aria-label={`Ampliar: ${m.alt}`}>
+                  <img class="bw" src={url(m.src!)} alt={m.alt} loading="lazy" />
+                </button>
+                {m.caption && <figcaption class="small muted">{m.caption}</figcaption>}
+              </figure>
             ))}
-            {showGen && (
-              <div>
-                <dt class="label">Generación</dt>
-                <dd>
-                  <TimeTag time={wf!.generation} size="lg" />
-                </dd>
-              </div>
-            )}
-            {showRev && (
-              <div>
-                <dt class="label">Revisión</dt>
-                <dd>
-                  <TimeTag time={wf!.review} size="lg" />
-                </dd>
-              </div>
-            )}
-            {cmp && (
-              <div class="kpis__delta">
-                <dt class="label">Frente al método convencional</dt>
-                <dd>
-                  {cmp.status === 'valida' && cmp.differenceMinutes !== undefined ? (
-                    <span class="kpis__v kpis__v--accent">
-                      {cmp.differenceMinutes >= 0 ? '−' : '+'}
-                      {formatMinutes(Math.abs(cmp.differenceMinutes))}
-                      {cmp.differencePct !== undefined && (
-                        <span class="kpis__sub mono">
-                          {cmp.differencePct >= 0 ? '−' : '+'}
-                          {formatPct(cmp.differencePct)} total medido
-                        </span>
-                      )}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      p.method && (
+        <section class="wrap block method">
+          <p class="mark"><b>/ {mark()} /</b> El método</p>
+          <div class="method-grid">
+            <div>
+              <h2 class="quote serif">{p.method.title}</h2>
+              {p.method.intro && <p class="muted intro">{p.method.intro}</p>}
+            </div>
+            <ol class="msteps">
+              {p.method.steps.map((s, i) => (
+                <li class="reveal">
+                  <span class="small muted">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{s.title}</h3>
+                    <p class="muted">{s.text}</p>
+                  </div>
+                  {s.value && (
+                    <span class="mv serif">
+                      {s.value}
+                      {s.valueNote && <span class="small muted">{s.valueNote}</span>}
                     </span>
-                  ) : (
-                    <span class="kpis__pending mono">No calculado: hay estimaciones</span>
                   )}
-                </dd>
-              </div>
-            )}
-          </dl>
-        </div>
-      )
-    }
-
-
-        {
-          sections.length > 0 && (
-            <div class="pro__actions">
-              <button type="button" class="btn" data-pro-toggle>Desplegar todo</button>
-            </div>
-          )
-        }
-
-        <div class="pro__list">
-    {
-      sec.scope && p.scope && (
-        <details class="pro__item" id={sec.scope.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.scope.n}</span>
-            <span class="pro__t">{sec.scope.title}</span>
-          </summary>
-          <div class="pro__body">
-          {p.scope.intro && <p class="lead scope__intro">{p.scope.intro}</p>}
-          <ol class="scope">
-            {p.scope.stages.map((st, i) => (
-              <li class="scope__stage">
-                <span class="scope__n mono">Fase {i + 1}</span>
-                <h3 class="scope__title">{st.title}</h3>
-                <p class="scope__text">{st.text}</p>
-                {!!st.outputs?.length && (
-                  <ul class="scope__out mono">
-                    {st.outputs.map((o) => (
-                      <li>{o}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ol>
-          {!!p.scope.audiences?.length && (
-            <div class="aud">
-              {p.scope.audiences.map((a) => (
-                <div class="aud__card">
-                  <p class="label aud__who">{a.audience}</p>
-                  <h3 class="aud__title">{a.title}</h3>
-                  <p class="aud__text">{a.text}</p>
-                  {!!a.items?.length && (
-                    <ul class="list-dash aud__items">
-                      {a.items.map((x) => (
-                        <li>{x}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                </li>
               ))}
-            </div>
-          )}
+            </ol>
           </div>
-        </details>
+        </section>
       )
     }
 
     {
-      sec.method && p.method && (
-        <details class="pro__item" id={sec.method.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.method.n}</span>
-            <span class="pro__t">{sec.method.title}</span>
-          </summary>
-          <div class="pro__body">
-          {p.method.intro && <p class="lead method__intro">{p.method.intro}</p>}
-          <ol class="method">
-            {p.method.steps.map((st, i) => (
-              <li class="method__step">
-                <span class="method__n mono">{String(i + 1).padStart(2, '0')}</span>
-                {st.value && (
-                  <p class="method__value">
-                    {st.value}
-                    {st.valueNote && <span class="method__vnote mono">{st.valueNote}</span>}
-                  </p>
-                )}
-                <h3 class="method__title">{st.title}</h3>
-                <p class="method__text">{st.text}</p>
+      p.workflow && p.workflow.length > 0 && (
+        <section class="wrap block">
+          <p class="mark"><b>/ {mark()} /</b> Quién hizo qué</p>
+          <ol class="flow">
+            {p.workflow.map((w, i) => (
+              <li class:list={['reveal', `a-${w.actor}`]}>
+                <span class="small muted">{String(i + 1).padStart(2, '0')}</span>
+                <span class="who small">{actor[w.actor]}</span>
+                <span class="wt">
+                  <b>{w.title}</b>
+                  {w.tool && <span class="small muted"> · {w.tool}</span>}
+                </span>
+                {w.description && <span class="wd muted">{w.description}</span>}
               </li>
             ))}
           </ol>
-          </div>
-        </details>
+        </section>
       )
     }
 
     {
-      sec.brief && (
-        <details class="pro__item" id={sec.brief.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.brief.n}</span>
-            <span class="pro__t">{sec.brief.title}</span>
-          </summary>
-          <div class="pro__body">
-          <dl class="brief">
-            {p.context && (
-              <div>
-                <dt class="label">Contexto</dt>
-                <dd>{p.context}</dd>
-              </div>
-            )}
-            {p.objective && (
-              <div>
-                <dt class="label">Objetivo</dt>
-                <dd>{p.objective}</dd>
-              </div>
-            )}
-            {p.problem && (
-              <div>
-                <dt class="label">Problema a resolver</dt>
-                <dd>{p.problem}</dd>
-              </div>
-            )}
-          </dl>
-          </div>
-        </details>
-      )
-    }
-
-    {
-      sec.workflow && p.workflow && (
-        <details class="pro__item" id={sec.workflow.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.workflow.n}</span>
-            <span class="pro__t">{sec.workflow.title}</span>
-          </summary>
-          <div class="pro__body">
-          <WorkflowTimeline steps={p.workflow} group={`${group}-wf`} />
-          </div>
-        </details>
-      )
-    }
-
-    {
-      sec.comparison && p.comparison && (
-        <details class="pro__item" id={sec.comparison.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.comparison.n}</span>
-            <span class="pro__t">{sec.comparison.title}</span>
-          </summary>
-          <div class="pro__body">
-          <ComparisonPanel comparison={p.comparison} />
-          </div>
-        </details>
-      )
-    }
-
-    {
-      sec.tables && p.tables && (
-        <details class="pro__item" id={sec.tables.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.tables.n}</span>
-            <span class="pro__t">{sec.tables.title}</span>
-          </summary>
-          <div class="pro__body">
-          <div class="stack">
-            {p.tables.map((t, i) => (
-              <DataTable table={t} code={`T-${String(i + 1).padStart(2, '0')}`} />
+      sketches.length > 0 && (
+        <section class="wrap block">
+          <p class="mark"><b>/ {mark()} /</b> Proceso</p>
+          <div class="thumbs">
+            {sketches.map((m) => (
+              <figure class="reveal">
+                <button class="zoom" type="button" data-src={url(m.src!)} data-alt={m.alt} aria-label={`Ampliar: ${m.alt}`}>
+                  <img class="drawing" src={url(m.src!)} alt={m.alt} loading="lazy" />
+                </button>
+                {m.caption && <figcaption class="small muted">{m.caption}</figcaption>}
+              </figure>
             ))}
           </div>
-          </div>
-        </details>
+        </section>
       )
     }
 
     {
-      sec.code && p.code && (
-        <details class="pro__item" id={sec.code.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.code.n}</span>
-            <span class="pro__t">{sec.code.title}</span>
-          </summary>
-          <div class="pro__body">
-          <div class="stack">
-            {p.code.map((s) => (
-              <CodeBlock snippet={s} demo={p.demo} />
+      originals.length > 0 && (
+        <section class="wrap block">
+          <p class="mark"><b>/ {mark()} /</b> De dónde partió</p>
+          <div class="thumbs">
+            {originals.map((m) => (
+              <figure class="reveal">
+                <button class="zoom" type="button" data-src={url(m.src!)} data-alt={m.alt} aria-label={`Ampliar: ${m.alt}`}>
+                  <img class="drawing" src={url(m.src!)} alt={m.alt} loading="lazy" />
+                </button>
+                {m.caption && <figcaption class="small muted">{m.caption}</figcaption>}
+              </figure>
             ))}
           </div>
-          </div>
-        </details>
+        </section>
       )
     }
 
     {
-      sec.work && (
-        <details class="pro__item" id={sec.work.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.work.n}</span>
-            <span class="pro__t">{sec.work.title}</span>
-          </summary>
-          <div class="pro__body">
-          <div class="cols">
-            {!!p.participation?.length && (
-              <div>
-                <h3 class="label col-h">Participación concreta</h3>
-                <ul class="list-dash">
-                  {p.participation.map((x) => (
-                    <li>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!!p.methodology?.length && (
-              <div>
-                <h3 class="label col-h">Metodología</h3>
-                <ol class="list-num">
-                  {p.methodology.map((x) => (
-                    <li>{x}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-            {!!p.deliverables?.length && (
-              <div>
-                <h3 class="label col-h">Entregables</h3>
-                <ul class="list-dash">
-                  {p.deliverables.map((x) => (
-                    <li>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-          </div>
-        </details>
-      )
-    }
-
-    {
-      sec.results && (
-        <details class="pro__item" id={sec.results.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.results.n}</span>
-            <span class="pro__t">{sec.results.title}</span>
-          </summary>
-          <div class="pro__body">
-          <div class="cols">
-            {!!p.results?.length && (
-              <div>
-                <h3 class="label col-h">Resultados</h3>
-                <ul class="list-dash">
-                  {p.results.map((x) => (
-                    <li>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!!p.checks?.length && (
-              <div>
-                <h3 class="label col-h">Comprobaciones realizadas</h3>
-                <ul class="list-dash">
-                  {p.checks.map((x) => (
-                    <li>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!!p.limitations?.length && (
-              <div>
-                <h3 class="label col-h">Limitaciones</h3>
-                <ul class="list-dash">
-                  {p.limitations.map((x) => (
-                    <li>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-          </div>
-        </details>
-      )
-    }
-
-    {
-      sec.notes && (
-        <details class="pro__item" id={sec.notes.id}>
-          <summary class="pro__sum">
-            <span class="mono pro__n">{sec.notes.n}</span>
-            <span class="pro__t">{sec.notes.title}</span>
-          </summary>
-          <div class="pro__body">
-          <p class="prose">{p.notes}</p>
-          </div>
-        </details>
-      )
-    }
-        </div>
-
-    {
-      relatedProcesses.length > 0 && (
-        <aside class="pro__related" aria-labelledby="relacionados">
-          <h2 class="label" id="relacionados">
-            Procesos y herramientas relacionados
-          </h2>
-          <ul class="related">
-            {relatedProcesses.map((r) => (
+      ((p.documents && p.documents.length > 0) || downloads.length > 0) && (
+        <section class="wrap block">
+          <p class="mark"><b>/ {mark()} /</b> Documentos</p>
+          <ul class="docs">
+            {(p.documents ?? []).map((d) => (
               <li>
-                <a href={url(`/procesos/${r.slug}/`)}>
-                  <span class="mono muted">{r.type}</span>
-                  <span>{r.title}</span>
+                <a href={url(d.src)} target="_blank" rel="noopener">
+                  <span class="dt serif">{d.title}</span>
+                  <span class="small muted">{[d.sheet, d.pages && `${d.pages} págs.`, 'PDF'].filter(Boolean).join(' · ')}</span>
+                  <span class="arrow">↗</span>
+                </a>
+              </li>
+            ))}
+            {downloads.map((d) => (
+              <li>
+                <a href={url(d.src)} download>
+                  <span class="dt serif">{d.label}</span>
+                  <span class="small muted">{d.hint}</span>
+                  <span class="arrow">↓</span>
                 </a>
               </li>
             ))}
           </ul>
-        </aside>
+        </section>
       )
     }
-      </div>
-    </section>
 
-    <nav class="container pager" aria-label="Otros proyectos">
-      {
-        prev ? (
-          <a class="pager__link" href={url(`/proyectos/${prev.slug}/`)} rel="prev">
-            <span class="mono muted">← {sheetCode('P', index - 1)}</span>
-            <span>{prev.title}</span>
-          </a>
-        ) : (
-          <span />
-        )
-      }
-      {
-        next && (
-          <a class="pager__link pager__link--next" href={url(`/proyectos/${next.slug}/`)} rel="next">
-            <span class="mono muted">{sheetCode('P', index + 1)} →</span>
-            <span>{next.title}</span>
-          </a>
-        )
-      }
+    <nav class="wrap pager" aria-label="Otros proyectos">
+      <a href={url(`/proyectos/${prev.slug}/`)}>
+        <span class="small muted">← Anterior</span>
+        <span class="serif pt">{prev.title}</span>
+      </a>
+      <a href={url(`/proyectos/${next.slug}/`)} class="nx">
+        <span class="small muted">Siguiente →</span>
+        <span class="serif pt">{next.title}</span>
+      </a>
     </nav>
   </article>
-</BaseLayout>
 
-<script>
-  // Las secciones técnicas van plegadas. Un enlace con #ancla las abre, y el
-  // botón «Desplegar todo» las abre o cierra a la vez.
-  const openFromHash = () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    const target = id ? document.getElementById(id) : null;
-    const details = target?.closest('details');
-    if (details && !details.open) {
-      details.open = true;
-      target!.scrollIntoView();
-    }
-  };
-  openFromHash();
-  window.addEventListener('hashchange', openFromHash);
+  <dialog class="lb" aria-label="Imagen ampliada">
+    <button class="lb-close small" type="button">Cerrar ✕</button>
+    <div class="lb-stage"><img alt="" /></div>
+    <p class="lb-hint small muted">Toca la imagen para acercar</p>
+  </dialog>
 
-  const toggle = document.querySelector<HTMLButtonElement>('[data-pro-toggle]');
-  const items = [...document.querySelectorAll<HTMLDetailsElement>('.pro__item')];
-  const sync = () => {
-    if (toggle) toggle.textContent = items.every((d) => d.open) ? 'Plegar todo' : 'Desplegar todo';
-  };
-  items.forEach((d) => d.addEventListener('toggle', sync));
-  toggle?.addEventListener('click', () => {
-    const open = !items.every((d) => d.open);
-    items.forEach((d) => (d.open = open));
-    sync();
-  });
-</script>
+  <script>
+    const dlg = document.querySelector<HTMLDialogElement>('.lb')!;
+    const stage = dlg.querySelector<HTMLDivElement>('.lb-stage')!;
+    const img = stage.querySelector('img')!;
+    document.querySelectorAll<HTMLButtonElement>('.zoom').forEach((b) =>
+      b.addEventListener('click', () => {
+        img.src = b.dataset.src ?? '';
+        img.alt = b.dataset.alt ?? '';
+        stage.classList.remove('z');
+        dlg.showModal();
+      }),
+    );
+    img.addEventListener('click', (e) => {
+      const r = img.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width;
+      const fy = (e.clientY - r.top) / r.height;
+      stage.classList.toggle('z');
+      if (stage.classList.contains('z')) {
+        stage.scrollLeft = fx * stage.scrollWidth - stage.clientWidth / 2;
+        stage.scrollTop = fy * stage.scrollHeight - stage.clientHeight / 2;
+      }
+    });
+    dlg.querySelector('.lb-close')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+  </script>
+</Layout>
 
 <style>
-  .vis__b {
-    padding: clamp(40px, 6vw, 72px) var(--v-gutter) 0;
+  .head {
+    padding-top: 56px;
   }
-  .vis__h {
-    font-size: clamp(30px, 3.6vw, 44px);
-    margin-bottom: 18px;
+  .mark a b:hover {
+    text-decoration: underline;
   }
-  .ph {
-    padding-block: clamp(28px, 4vw, 56px) clamp(24px, 3vw, 40px);
+  h1 {
+    font-weight: 300;
+    font-size: clamp(48px, 7vw, 112px);
+    line-height: 0.95;
+    letter-spacing: -0.015em;
+    max-width: 16ch;
   }
-
-  .ph__crumbs {
-    display: flex;
-    gap: 10px;
-    font-size: 0.75rem;
-    color: var(--muted);
-    margin-bottom: clamp(20px, 3vw, 40px);
-  }
-
-  .ph__crumbs a {
-    text-decoration: none;
-  }
-
-  .ph__grid {
+  .head-row {
     display: grid;
-    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-    gap: clamp(28px, 5vw, 80px);
+    grid-template-columns: 7fr 5fr;
+    gap: 56px;
+    margin-top: 36px;
     align-items: end;
   }
+  .lead {
+    font-weight: 300;
+    font-size: clamp(22px, 2vw, 28px);
+    line-height: 1.3;
+  }
+  .meta li {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  .cover {
+    margin-top: 56px;
+  }
+  .cover img {
+    width: 100%;
+    max-height: 86vh;
+    object-fit: cover;
+  }
+  .cover--drawing img {
+    object-fit: contain;
+  }
+  figcaption {
+    margin-top: 10px;
+  }
+  .zoom {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+  }
 
-  .ph__title {
+  .figures {
     display: grid;
-    gap: 18px;
-    justify-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0 32px;
+    margin-top: 72px;
   }
-
-  .ph__title h1 {
-    font-size: var(--step-3);
-    font-weight: 540;
-    letter-spacing: -0.03em;
-    max-width: 22ch;
-  }
-
-  .ph__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 4px;
-  }
-
-  .ph__speed {
-    padding-top: 16px;
-    border-top: 1.5px solid var(--accent);
-  }
-
-  .ph__ficha {
-    margin: 0 0 clamp(24px, 3vw, 40px);
-    border-top: 1.5px solid var(--ink);
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-    column-gap: var(--col-gap);
-  }
-
-  .ph__ficha div {
-    display: grid;
-    grid-template-columns: 7.5rem 1fr;
-    gap: 12px;
-    padding: 9px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 0.9375rem;
-  }
-
-  .ph__ficha dd {
-    margin: 0;
-  }
-
-  .ph__hero {
-    margin-bottom: clamp(24px, 3vw, 40px);
-  }
-
-  .dl {
-    margin-bottom: clamp(8px, 2vw, 24px);
-  }
-
-  .dl__h {
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--ink);
-  }
-
-  .dl__list {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
-
-  .dl__list {
-    column-gap: 20px;
-  }
-
-  .dl__list li {
-    display: grid;
-    gap: 4px;
-    align-content: start;
-    padding: 16px 0 18px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .dl__v {
-    font-size: var(--step-3);
-    font-weight: 560;
-    letter-spacing: -0.03em;
-    line-height: 1;
-  }
-
-  .dl__l {
-    color: var(--ink-2);
-    font-size: 0.9375rem;
-    line-height: 1.35;
-  }
-
-  .gv__head {
+  .fig {
     display: grid;
     gap: 6px;
-    margin-bottom: clamp(20px, 2.5vw, 32px);
-  }
-
-  .gv__title,
-  .gv__h {
-    font-size: var(--step-3);
-    font-weight: 540;
-    letter-spacing: -0.03em;
-  }
-
-  .gv__h {
-    margin-bottom: clamp(16px, 2vw, 24px);
-  }
-
-  .gv__sub {
-    font-size: 1.0625rem;
-  }
-
-  .sk {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-    gap: clamp(28px, 3vw, 44px) var(--col-gap);
-  }
-
-  .sk__item {
-    display: grid;
-    gap: 10px;
     align-content: start;
+    border-top: 1px solid var(--ink);
+    padding-top: 14px;
   }
-
-  .sk__area {
-    margin-top: 4px;
+  .fv {
+    font-size: clamp(40px, 4vw, 60px);
+    font-weight: 300;
+    line-height: 1;
+  }
+  .fig--speed .fv {
     color: var(--accent);
   }
-
-  .sk__text {
-    color: var(--ink-2);
-    max-width: 44ch;
+  .block {
+    margin-top: 120px;
   }
 
   .hl {
-    margin-top: clamp(16px, 3vw, 40px);
-  }
-
-  .pro {
-    margin-top: clamp(56px, 7vw, 112px);
-    padding-block: clamp(40px, 5vw, 72px);
-    background: var(--paper-2);
-    border-top: 1.5px solid var(--ink);
-  }
-
-  .pro__head {
     display: grid;
-    gap: 10px;
-    margin-bottom: clamp(24px, 3vw, 40px);
+    grid-template-columns: repeat(2, 1fr);
+    gap: 48px 72px;
   }
-
-  .pro__kicker {
-    color: var(--accent);
-  }
-
-  .pro__title {
-    font-size: var(--step-3);
-    font-weight: 540;
-    letter-spacing: -0.03em;
-  }
-
-  .pro__intro {
-    max-width: 72ch;
-    color: var(--ink-2);
-    font-size: 1.0625rem;
-  }
-
-  .pro__kpis {
-    margin-bottom: clamp(24px, 3vw, 40px);
-  }
-
-  .pro__actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 12px;
-  }
-
-  .pro__list {
-    border-top: 1.5px solid var(--ink);
-  }
-
-  .pro__item {
-    border-bottom: 1px solid var(--ink);
-  }
-
-  .pro__sum {
-    display: grid;
-    grid-template-columns: 3rem 1fr auto;
-    align-items: baseline;
-    gap: 12px;
-    padding: 18px 0;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .pro__sum::-webkit-details-marker {
-    display: none;
-  }
-
-  .pro__sum::after {
-    content: '+';
-    font-family: var(--font-mono);
-    font-size: 1.25rem;
-    line-height: 1;
-    color: var(--accent);
-  }
-
-  .pro__item[open] > .pro__sum::after {
-    content: '−';
-  }
-
-  .pro__sum:hover .pro__t {
-    color: var(--accent);
-  }
-
-  .pro__n {
-    color: var(--accent);
-    font-size: 0.8125rem;
-  }
-
-  .pro__t {
-    font-size: var(--step-1);
-    font-weight: 560;
-  }
-
-  .pro__body {
-    padding: 4px 0 clamp(28px, 3.5vw, 48px);
-  }
-
-  .pro__related {
-    margin-top: clamp(32px, 4vw, 56px);
-  }
-
-  .hl__list {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 0 var(--col-gap);
-  }
-
-  .hl__list li {
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    padding: 18px 0 8px;
-    border-top: 1.5px solid var(--ink);
-  }
-
-  .hl__n {
-    color: var(--accent);
-  }
-
-  .hl__title {
-    font-size: var(--step-1);
-  }
-
-  .hl__text {
-    color: var(--ink-2);
-    max-width: 46ch;
-  }
-
-  .scope__intro {
-    margin-bottom: clamp(24px, 3vw, 40px);
-  }
-
-  .scope {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 0 var(--col-gap);
-  }
-
-  .scope__stage {
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    padding: 18px 0 24px;
-    border-top: 1.5px solid var(--ink);
-  }
-
-  .scope__n {
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-
-  .scope__title {
-    font-size: var(--step-1);
-  }
-
-  .scope__text {
-    color: var(--ink-2);
-    max-width: 46ch;
-  }
-
-  .scope__out {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 4px;
-    font-size: 0.6875rem;
-  }
-
-  .scope__out li {
-    padding: 3px 8px;
-    border: 1px solid var(--line);
-    color: var(--ink-2);
-  }
-
-  .aud {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: var(--col-gap);
-    margin-top: clamp(28px, 3.5vw, 48px);
-  }
-
-  .aud__card {
-    display: grid;
-    align-content: start;
-    gap: 10px;
-    padding: clamp(20px, 2.5vw, 32px);
-    background: var(--paper-2);
-    border-top: 3px solid var(--accent);
-  }
-
-  .aud__card + .aud__card {
-    border-top-color: var(--ink);
-  }
-
-  .aud__title {
-    font-size: var(--step-2);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-
-  .aud__text {
-    color: var(--ink-2);
-    max-width: 58ch;
-  }
-
-  .aud__items {
-    margin-top: 4px;
-  }
-
-  .method__intro {
-    margin-bottom: clamp(24px, 3vw, 40px);
-  }
-
-  .method {
-    list-style: none;
+  .hl li {
     border-top: 1px solid var(--ink);
+    padding-top: 18px;
   }
-
-  .method__step {
-    display: grid;
-    grid-template-columns: 3rem minmax(0, 15rem) minmax(0, 1fr);
-    grid-template-areas: 'n value title' 'n value text';
-    grid-template-rows: auto 1fr;
-    column-gap: var(--col-gap);
-    row-gap: 6px;
-    padding: 22px 0;
-    border-bottom: 1px solid var(--line);
+  .hn {
+    font-size: 22px;
   }
-
-  .method__n {
-    grid-area: n;
-    color: var(--muted);
-    padding-top: 0.35em;
-  }
-
-  .method__value {
-    grid-area: value;
-    display: grid;
-    align-content: start;
-    gap: 6px;
-    font-size: var(--step-2);
-    font-weight: 560;
-    letter-spacing: -0.02em;
-    line-height: 1.05;
-    color: var(--accent);
-  }
-
-  .method__vnote {
-    font-size: 0.6875rem;
+  .hl h2 {
     font-weight: 400;
-    letter-spacing: 0.04em;
-    line-height: 1.4;
-    color: var(--muted);
-  }
-
-  .method__title {
-    grid-area: title;
-    font-size: var(--step-1);
-  }
-
-  .method__text {
-    grid-area: text;
-    color: var(--ink-2);
-    max-width: 68ch;
-  }
-
-  @media (max-width: 720px) {
-    .method__step {
-      grid-template-columns: 2.4rem minmax(0, 1fr);
-      grid-template-areas: 'n value' 'n title' 'n text';
-      grid-template-rows: auto;
-    }
-
-    .method__value {
-      margin-bottom: 6px;
-    }
-  }
-
-  .kpis {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    margin: 0;
-    border-top: 1.5px solid var(--ink);
-    border-bottom: 1px solid var(--ink);
-  }
-
-  .kpis > div {
-    display: grid;
-    gap: 6px;
-    align-content: start;
-    padding: 16px 20px 20px;
-    border-left: 1px solid var(--line);
-  }
-
-  .kpis > div:first-child {
-    border-left: 0;
-    padding-left: 0;
-  }
-
-  .kpis dd {
-    margin: 0;
-  }
-
-  .kpis__v {
-    display: grid;
-    font-size: var(--step-2);
-    font-weight: 560;
-    letter-spacing: -0.02em;
+    font-size: clamp(28px, 2.6vw, 38px);
     line-height: 1.1;
+    margin: 6px 0 12px;
   }
 
-  .kpis__v--accent {
-    color: var(--accent);
-  }
-
-  .kpis__sub {
-    font-size: 0.6875rem;
-    font-weight: 400;
-    letter-spacing: 0.03em;
-    color: var(--muted);
-    margin-top: 6px;
-  }
-
-  .kpis__pending {
-    font-size: 0.8125rem;
-    color: var(--muted);
-    border-bottom: 1px dashed var(--muted);
-  }
-
-  .toc {
-    padding-block: 18px 0;
-  }
-
-  .toc ol {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 22px;
-    font-size: 0.875rem;
-  }
-
-  .toc a {
-    text-decoration: none;
-  }
-
-  .toc .mono {
-    color: var(--accent);
-    font-size: 0.6875rem;
-  }
-
-  .brief {
+  .sheets {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px clamp(24px, 3vw, 48px);
-    margin: 0;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 64px 40px;
+    align-items: end;
   }
-
-  .brief dd {
-    margin: 8px 0 0;
-    color: var(--ink-2);
-    font-size: 1.0625rem;
-    line-height: 1.5;
+  .sheet:first-child,
+  .sheet--wide {
+    grid-column: 1 / -1;
+  }
+  .sheet img {
+    width: 100%;
   }
 
   .gallery {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(28px, 3vw, 48px) clamp(20px, 2.5vw, 40px);
+    grid-template-columns: repeat(2, 1fr);
+    gap: 40px 32px;
   }
-
-  .gallery__item--wide {
+  .gallery figure:first-child {
     grid-column: 1 / -1;
   }
-
-  .stack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
+  .gallery img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
   }
 
-  .cols {
+  .method-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 32px clamp(24px, 3vw, 48px);
+    grid-template-columns: 5fr 7fr;
+    gap: 56px;
+    align-items: start;
+  }
+  .quote {
+    font-weight: 300;
+    font-size: clamp(34px, 3.4vw, 50px);
+    line-height: 1.05;
+  }
+  .intro {
+    margin-top: 20px;
+  }
+  .msteps li {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    gap: 16px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  .msteps h3 {
+    font-weight: 500;
+    font-size: 15px;
+    margin: 0 0 4px;
+  }
+  .mv {
+    display: grid;
+    text-align: right;
+    font-size: 30px;
+    font-weight: 300;
+    color: var(--accent);
+    line-height: 1.1;
+    max-width: 200px;
   }
 
-  .col-h {
-    margin-bottom: 14px;
-    padding-bottom: 8px;
+  .flow li {
+    display: grid;
+    grid-template-columns: 44px 110px 1fr 1.4fr;
+    gap: 16px;
+    align-items: baseline;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .flow li:last-child {
     border-bottom: 1px solid var(--line);
-    font-weight: 400;
+  }
+  .who {
+    justify-self: start;
+    padding: 2px 10px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    letter-spacing: 0.06em;
+  }
+  .a-ia .who {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .a-humano .who {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .a-software .who {
+    border-color: var(--line);
+    color: var(--soft);
+  }
+  .wt b {
+    font-weight: 500;
+  }
+  .wd {
+    font-size: 14px;
   }
 
-  .related {
-    list-style: none;
-    margin-top: 12px;
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 32px;
+  }
+  .thumbs img {
+    width: 100%;
+    aspect-ratio: 1.414;
+    object-fit: contain;
+    background: #fff;
+  }
+
+  .docs {
+    border-bottom: 1px solid var(--ink);
+  }
+  .docs a {
+    display: grid;
+    grid-template-columns: 1fr auto 40px;
+    gap: 24px;
+    align-items: baseline;
+    padding: 20px 0;
     border-top: 1px solid var(--ink);
   }
-
-  .related a {
-    display: grid;
-    grid-template-columns: 12rem 1fr;
-    gap: 16px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-    text-decoration: none;
+  .dt {
+    font-size: clamp(24px, 2.4vw, 34px);
+    transition: color 0.2s;
+  }
+  .arrow {
+    text-align: right;
+    font-size: 20px;
+  }
+  .docs a:hover .dt {
+    color: var(--accent);
+    font-style: italic;
   }
 
   .pager {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    margin-top: clamp(40px, 6vw, 80px);
-    padding-top: 20px;
-    border-top: 1px solid var(--ink);
+    gap: 32px;
+    margin-top: 140px;
   }
-
-  .pager__link {
+  .pager a {
     display: grid;
-    gap: 4px;
-    text-decoration: none;
-    font-size: 1.0625rem;
+    gap: 6px;
+    border-top: 1px solid var(--ink);
+    padding-top: 16px;
   }
-
-  .pager__link--next {
+  .pager .nx {
     text-align: right;
   }
-
-  @media (max-width: 960px) {
-    .ph__grid,
-    .brief {
-      grid-template-columns: 1fr;
-    }
-
-    .gallery {
-      grid-template-columns: 1fr;
-    }
-
-    .kpis > div:first-child {
-      padding-left: 20px;
-    }
-
-    .kpis > div {
-      border-left: 0;
-      border-top: 1px solid var(--line);
-    }
+  .pt {
+    font-size: clamp(22px, 2.4vw, 34px);
+    line-height: 1.1;
+  }
+  .pager a:hover .pt {
+    color: var(--accent);
+    font-style: italic;
   }
 
-  @media (max-width: 560px) {
-    .related a {
-      grid-template-columns: 1fr;
-      gap: 2px;
-    }
+  /* Visor ampliado */
+  .lb {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--paper);
+  }
+  .lb::backdrop {
+    background: var(--paper);
+  }
+  .lb-stage {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    display: grid;
+    place-items: center;
+  }
+  .lb-stage img {
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 96px);
+    object-fit: contain;
+    cursor: zoom-in;
+    mix-blend-mode: multiply;
+  }
+  .lb-stage.z {
+    display: block;
+  }
+  .lb-stage.z img {
+    max-width: none;
+    max-height: none;
+    width: 260%;
+    cursor: zoom-out;
+  }
+  .lb-close {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .lb-hint {
+    position: fixed;
+    bottom: 16px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    pointer-events: none;
+  }
 
+  @media (max-width: 900px) {
+    .head-row,
+    .method-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .hl,
+    .gallery,
+    .sheets {
+      grid-template-columns: 1fr;
+      gap: 36px;
+    }
+    .block {
+      margin-top: 84px;
+    }
+    .flow li {
+      grid-template-columns: 34px 1fr;
+      gap: 6px 12px;
+    }
+    .flow .wt,
+    .flow .wd {
+      grid-column: 2;
+    }
+    .msteps li {
+      grid-template-columns: 34px 1fr;
+    }
+    .mv {
+      grid-column: 2;
+      text-align: left;
+    }
+  }
+  @media (max-width: 760px) {
+    .head {
+      padding-top: 24px;
+    }
+    .cover {
+      margin-top: 32px;
+    }
+    .figures {
+      grid-template-columns: 1fr 1fr;
+      gap: 24px 16px;
+      margin-top: 48px;
+    }
+    .sheets {
+      gap: 48px;
+    }
+    .docs a {
+      grid-template-columns: 1fr 24px;
+      gap: 4px 12px;
+    }
+    .docs .small {
+      grid-row: 2;
+    }
     .pager {
       grid-template-columns: 1fr;
+      margin-top: 90px;
     }
-
-    .pager__link--next {
+    .pager .nx {
       text-align: left;
     }
   }
