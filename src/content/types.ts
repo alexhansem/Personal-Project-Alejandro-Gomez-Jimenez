@@ -376,6 +376,16 @@ export interface Project {
   methodology?: string[];
   deliverables?: string[];
 
+  /**
+   * Bloque destacado justo después de la portada: la idea o el hallazgo que
+   * hace único al proyecto, con una lámina grande y dos o tres cifras.
+   */
+  feature?: {
+    title: string;
+    text: string;
+    media: MediaItem;
+    facts?: { value: string; label: string }[];
+  };
   /** Imagen principal. Si falta, se usa la primera de `media`. */
   cover?: MediaItem;
   media?: MediaItem[];

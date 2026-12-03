@@ -65,6 +65,34 @@ const downloads = [
     }
 
     {
+      p.feature && (
+        <section class="wrap feature">
+          <div class="feature-text">
+            <p class="mark"><b>/ ★ /</b> La clave</p>
+            <h2 class="quote serif">{p.feature.title}</h2>
+            <p class="muted ft">{p.feature.text}</p>
+            {p.feature.facts && (
+              <dl class="facts">
+                {p.feature.facts.map((f) => (
+                  <div>
+                    <dt class="serif accent">{f.value}</dt>
+                    <dd class="small muted">{f.label}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+          <figure>
+            <button class="zoom" type="button" data-src={url(p.feature.media.src!)} data-alt={p.feature.media.alt} aria-label={`Ampliar: ${p.feature.media.alt}`}>
+              <img class="drawing" src={url(p.feature.media.src!)} alt={p.feature.media.alt} loading="lazy" />
+            </button>
+            {p.feature.media.caption && <figcaption class="small muted">{p.feature.media.caption}</figcaption>}
+          </figure>
+        </section>
+      )
+    }
+
+    {
       (p.speed || figures.length > 0) && (
         <section class="wrap figures">
           {p.speed && (
@@ -343,10 +371,42 @@ const downloads = [
   .cover img {
     width: 100%;
     max-height: 86vh;
-    object-fit: cover;
-  }
-  .cover--drawing img {
     object-fit: contain;
+  }
+  .feature {
+    display: grid;
+    grid-template-columns: 4fr 8fr;
+    gap: 56px;
+    align-items: center;
+    margin-top: 120px;
+  }
+  .feature .quote {
+    font-size: clamp(38px, 4vw, 60px);
+  }
+  .ft {
+    margin-top: 20px;
+    max-width: 38ch;
+  }
+  .facts {
+    display: grid;
+    gap: 14px;
+    margin: 32px 0 0;
+  }
+  .facts div {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .facts dt {
+    font-size: 44px;
+    font-weight: 300;
+    line-height: 1;
+    min-width: 2.6ch;
+  }
+  .feature img {
+    width: 100%;
   }
   figcaption {
     margin-top: 10px;
@@ -624,7 +684,8 @@ const downloads = [
 
   @media (max-width: 900px) {
     .head-row,
-    .method-grid {
+    .method-grid,
+    .feature {
       grid-template-columns: 1fr;
       gap: 28px;
     }

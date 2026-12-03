@@ -271,11 +271,28 @@ const project: Project = {
     'El plano de partida tenía tres versiones mezcladas de la planta tipo, no tenía cotas de altura y sus superficies no coincidían con las oficiales. La estructura interior no se veía y la normativa aplicable estaba repartida entre un plan de 1986 y sus modificaciones.',
 
   cover: {
-    src: `${base}/imagenes/modelo-frontal.jpg`,
-    alt: 'Modelo 3D del edificio en esquina: cuatro plantas de fachada ocre, balcones volados con barandilla, terraza de cubierta, casetas y torreón',
-    caption: 'Modelo 3D del estado actual · vista frontal',
+    src: `${base}/imagenes/maqueta-blanca.png`,
+    alt: 'Maqueta blanca del edificio generada desde el modelo 3D del estado actual, cortada a media altura de la planta primera: se ven las dos viviendas, sus tabiques, la escalera y el patio central',
+    caption: 'Modelo 3D del estado actual, cortado por la planta 1.ª',
     kind: 'modelo',
-    ratio: 1.5,
+    ratio: 1.377,
+  },
+
+  feature: {
+    title: 'La estructura que no se ve',
+    text: 'Los pilares y jácenas metálicos están ocultos tras los tabiques. Su posición se dedujo de pistas en el CAD y simulando 300 veces cómo habría calculado el constructor de 1969, para ordenar las catas en lugar de abrir a ciegas.',
+    media: {
+      src: `${base}/planos/es01-portada-estructura.png`,
+      alt: 'Planta tipo con la estructura supuesta: jácena metálica en naranja a lo largo del edificio, pilares deducidos en rojo con su probabilidad (P1 más probable, P1b 55 %, P4a 36 %...) y catas propuestas C1 a C8',
+      caption: 'Estructura supuesta · planta tipo · lámina ES-01',
+      kind: 'plano',
+      ratio: 1.881,
+    },
+    facts: [
+      { value: '300', label: 'escenarios simulados' },
+      { value: '91 %', label: 'esquema estructural más probable' },
+      { value: '8', label: 'catas ordenadas para la visita de obra' },
+    ],
   },
 
   workflow: [
