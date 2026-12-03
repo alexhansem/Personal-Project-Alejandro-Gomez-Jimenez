@@ -9,13 +9,13 @@ export const site = {
   lead: 'Técnico en Proyectos de Edificación. Delineación, BIM y documentación técnica, con IA y criterio propio.',
   /** Imagen de portada (ruta en public/), sobre un panel de color suave. */
   heroImage: {
-    src: '/proyectos/rehabilitacion-toledo/imagenes/maqueta-blanca.png',
-    alt: 'Maqueta blanca del edificio de viviendas de 1969 generada desde su modelo BIM, cortada por la planta primera: se ven las dos viviendas, los tabiques, la escalera y el patio',
-    caption: 'Rehabilitación de un edificio de 1969 · modelo cortado por la planta 1.ª',
-    scale: 'Modelo BIM',
-    slug: 'rehabilitacion-toledo',
-    width: 2342,
-    height: 1701,
+    src: '/proyectos/moriyama-house/renders/r4-jardin.jpg',
+    alt: 'Render de la Casa Moriyama: volúmenes blancos entre árboles, con una ventana grande abierta al jardín',
+    caption: 'Casa Moriyama · réplica en planos y BIM',
+    scale: 'Ver proyecto →',
+    slug: 'moriyama-house',
+    width: 2400,
+    height: 1500,
   },
   /**
    * Pruebas bajo el titular. Solo datos reales de las fichas. `value: 'count'`
