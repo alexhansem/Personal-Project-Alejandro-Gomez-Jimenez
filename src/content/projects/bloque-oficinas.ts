@@ -74,10 +74,10 @@ const detalle = lam(
 
 const portada = {
   src: `${base}/portada/planta-baja-patio.png`,
-  alt: 'Fragmento de la planta baja: vestíbulo de recepción, núcleo de escalera y ascensores, salón de actos, cafetería y el patio de bambú en el centro, sobre la retícula de pilares de 5,50 m',
+  alt: 'Planta baja completa con la parcela y las calles: vestíbulo de recepción, núcleo de escalera y ascensores, salón de actos, cafetería y el patio de bambú en el centro, sobre la retícula de pilares de 5,50 m',
   caption: 'La planta baja alrededor del patio de bambú · E 1:100',
   kind: 'plano' as const,
-  ratio: 1.18,
+  ratio: 1.234,
 };
 
 const project: Project = {
