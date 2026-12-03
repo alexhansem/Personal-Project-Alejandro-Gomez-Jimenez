@@ -327,6 +327,8 @@ export interface Project {
   sortDate?: string;
 
   categories: CategoryId[];
+  /** Tipo de edificio en pocas palabras, para el índice de obra (ej. "Vivienda unifamiliar"). */
+  typology?: string;
   /** Fecha o periodo legible, ej. "Mar–Abr 2026". */
   period?: string;
   status?: ProjectStatus;

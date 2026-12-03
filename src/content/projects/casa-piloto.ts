@@ -104,6 +104,7 @@ const project: Project = {
   status: 'ejercicio académico',
   location: 'Ejercicio de 2.º CFGS Proyectos de Edificación · I.E.S. Azarquiel, Toledo',
   categories: ['delineacion', 'documentacion', 'edificacion', 'cad-automatizacion', 'ia'],
+  typology: 'Vivienda entre medianeras',
 
   summary:
     'Proyecto de una vivienda unifamiliar entre medianeras (PB + 1, 6,08 m de frente) para el módulo de edificación residencial: once planos A3 dibujados en AutoCAD por Claude Code a través de scripts, con la distribución decidida y corregida por el autor ronda a ronda.',

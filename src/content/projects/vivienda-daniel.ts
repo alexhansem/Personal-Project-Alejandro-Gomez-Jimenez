@@ -14,6 +14,7 @@ const project: Project = {
   status: 'ejercicio académico',
   location: 'Ejercicio de clase · CFGS Proyectos de Edificación, módulo Representaciones de Construcción',
   categories: ['delineacion', 'documentacion', 'edificacion', 'ia', 'cad-automatizacion'],
+  typology: 'Vivienda unifamiliar',
 
   summary:
     'Proyecto de vivienda unifamiliar de clase, rehecho y mejorado con Claude Code sobre el propio DWG: de siete láminas A4 sueltas a un juego A3 coherente, con cuadros de superficies y de pilares y zapatas, y la fachada acristalada redibujada para que coincida con la estructura.',

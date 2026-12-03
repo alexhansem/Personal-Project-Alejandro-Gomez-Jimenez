@@ -15,6 +15,7 @@ const project: Project = {
   status: 'en desarrollo',
   location: 'Edificio plurifamiliar en esquina · Toledo',
   categories: ['bim', 'edificacion', 'documentacion', 'ia', 'cad-automatizacion'],
+  typology: 'Rehabilitación · edificio de viviendas',
 
   summary:
     'Rehabilitación integral de un edificio real de 1969, desde el plano existente hasta el estudio de viabilidad y el preproyecto completo: estado actual en CAD y BIM, estructura oculta deducida por probabilidad, normativa, escenarios, distribución y presupuesto medido partida a partida. Preparado para presentarlo a inversores o para que lo firme un técnico competente.',

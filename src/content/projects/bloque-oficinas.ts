@@ -92,6 +92,7 @@ const project: Project = {
   status: 'ejercicio académico',
   location: 'Ejercicio de 2.º CFGS Proyectos de Edificación · I.E.S. Azarquiel, Toledo',
   categories: ['delineacion', 'documentacion', 'edificacion', 'cad-automatizacion', 'ia'],
+  typology: 'Edificio de oficinas',
 
   summary:
     'Proyecto de un edificio de oficinas de uso administrativo para 90 trabajadores (planta baja + 2) en el módulo de edificación no residencial: diez láminas A1 dibujadas en AutoCAD por Claude Code mediante scripts, con la distribución decidida y revisada por el autor.',
