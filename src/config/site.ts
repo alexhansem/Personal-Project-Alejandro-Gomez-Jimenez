@@ -7,13 +7,15 @@ export const site = {
   /** Titular de portada: la parte `accent` va en cursiva y color. */
   hero: { line: ['Planos que'], accent: 'se construyen.' },
   lead: 'Técnico en Proyectos de Edificación. Delineación, BIM y documentación técnica, con IA y criterio propio.',
-  /** Imagen de portada: un detalle real de los planos (ruta en public/). */
+  /** Imagen de portada (ruta en public/), sobre un panel de color suave. */
   heroImage: {
-    src: '/portada/detalle-d1-casa-piloto.png',
-    alt: 'Detalle constructivo D1 de la Casa piloto a escala 1:10: peto de doble hoja con aislamiento continuo, albardilla con goterón, lámina con entrega de 20 cm, grava, XPS de 10 cm y forjado de 30 cm',
-    caption: 'Detalle D1 · Peto y cubierta plana · Casa piloto',
-    scale: 'E 1:10',
-    slug: 'casa-piloto',
+    src: '/proyectos/rehabilitacion-toledo/imagenes/maqueta-blanca.png',
+    alt: 'Maqueta blanca del edificio de viviendas de 1969 generada desde su modelo BIM, cortada por la planta primera: se ven las dos viviendas, los tabiques, la escalera y el patio',
+    caption: 'Rehabilitación de un edificio de 1969 · modelo cortado por la planta 1.ª',
+    scale: 'Modelo BIM',
+    slug: 'rehabilitacion-toledo',
+    width: 2342,
+    height: 1701,
   },
   /**
    * Pruebas bajo el titular. Solo datos reales de las fichas. `value: 'count'`

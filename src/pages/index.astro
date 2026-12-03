@@ -21,7 +21,15 @@ const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
       <p class="lead serif">{site.lead}</p>
     </div>
     <a class="hero-img" href={url(`/proyectos/${site.heroImage.slug}/`)}>
-      <img class="drawing" src={url(site.heroImage.src)} alt={site.heroImage.alt} width="1090" height="978" fetchpriority="high" />
+      <span class="panel">
+        <img
+          src={url(site.heroImage.src)}
+          alt={site.heroImage.alt}
+          width={site.heroImage.width}
+          height={site.heroImage.height}
+          fetchpriority="high"
+        />
+      </span>
       <span class="cap small muted"><span>{site.heroImage.caption}</span><span>{site.heroImage.scale}</span></span>
     </a>
   </section>
@@ -199,11 +207,22 @@ const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
     margin-top: 36px;
     max-width: 22ch;
   }
+  .panel {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    max-height: 60vh;
+    padding: 28px;
+    background: var(--panel);
+  }
   .hero-img img {
     width: 100%;
-    max-height: 52vh;
+    height: 100%;
     object-fit: contain;
-    object-position: right;
+    transition: transform 0.6s ease;
+  }
+  .hero-img:hover img {
+    transform: scale(1.02);
   }
   .proofs {
     display: grid;
@@ -396,8 +415,9 @@ const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
       grid-template-columns: 1fr;
       gap: 28px;
     }
-    .hero-img img {
+    .panel {
       max-height: none;
+      padding: 16px;
     }
     .proofs {
       grid-template-columns: 1fr;
