@@ -140,6 +140,14 @@ a:hover .bw,
   opacity: 1;
   transform: none;
 }
+/* Un plano no puede fundirse con el papel mientras su contenedor es
+   semitransparente o desplazado (opacity y transform aíslan la mezcla):
+   se veía el fondo blanco hasta acabar la animación. Los planos no se animan. */
+.reveal:has(.drawing) {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {

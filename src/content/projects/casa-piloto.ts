@@ -70,10 +70,10 @@ const patios = lam(
 
 const escalera = {
   src: `${base}/portada/seccion-escalera.png`,
-  alt: 'Fragmento de la sección A-A: escalera de peldaños volados desde la medianera, abierta al salón, bajo una cubierta inclinada con lucernario',
+  alt: 'Sección A-A completa con su clave en planta: escalera de peldaños volados desde la medianera, abierta al salón, bajo una cubierta inclinada con lucernario',
   caption: 'La escalera vista, en la sección A-A · E 1:50',
   kind: 'detalle' as const,
-  ratio: 1.289,
+  ratio: 1.915,
 };
 
 const bocetoBaja = {
