@@ -21,15 +21,13 @@ const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
       <p class="lead serif">{site.lead}</p>
     </div>
     <a class="hero-img" href={url(`/proyectos/${site.heroImage.slug}/`)}>
-      <span class="panel">
-        <img
-          src={url(site.heroImage.src)}
-          alt={site.heroImage.alt}
-          width={site.heroImage.width}
-          height={site.heroImage.height}
-          fetchpriority="high"
-        />
-      </span>
+      <img
+        src={url(site.heroImage.src)}
+        alt={site.heroImage.alt}
+        width={site.heroImage.width}
+        height={site.heroImage.height}
+        fetchpriority="high"
+      />
       <span class="cap small muted"><span>{site.heroImage.caption}</span><span>{site.heroImage.scale}</span></span>
     </a>
   </section>
@@ -186,14 +184,14 @@ const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
 <style>
   .hero {
     display: grid;
-    grid-template-columns: 5fr 6fr;
+    grid-template-columns: 5fr 7fr;
     gap: 56px;
-    align-items: center;
-    padding-top: 8px;
+    align-items: end;
+    padding-top: 48px;
   }
   h1 {
     font-weight: 300;
-    font-size: clamp(60px, 7vw, 108px);
+    font-size: clamp(64px, 8.4vw, 128px);
     line-height: 0.9;
     letter-spacing: -0.02em;
   }
@@ -207,18 +205,14 @@ const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
     margin-top: 36px;
     max-width: 22ch;
   }
-  .panel {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 4 / 3;
-    max-height: 60vh;
-    padding: 28px;
-    background: var(--panel);
+  .hero-img {
+    display: block;
+    overflow: hidden;
   }
   .hero-img img {
     width: 100%;
-    height: 100%;
-    object-fit: contain;
+    height: min(72vh, 680px);
+    object-fit: cover;
     transition: transform 0.6s ease;
   }
   .hero-img:hover img {
@@ -415,9 +409,9 @@ const coverOf = (p: (typeof projects)[number]) => p.cover ?? p.media?.[0];
       grid-template-columns: 1fr;
       gap: 28px;
     }
-    .panel {
-      max-height: none;
-      padding: 16px;
+    .hero-img img {
+      height: auto;
+      aspect-ratio: 4 / 3;
     }
     .proofs {
       grid-template-columns: 1fr;
